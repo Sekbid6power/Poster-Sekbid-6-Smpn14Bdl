@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gallery SEKBID 6</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{font-family:Arial;background:linear-gradient(180deg,#0369a1,#15803d);overflow-x:hidden;}
+
+/* LOCK SCROLL */
+body.lock{
+overflow:hidden;
+touch-action:none;
+}
+
+/* HANYA BACKGROUND YANG BLUR (BUKAN NAVBAR / POSTER) */
+.bg-blur{
+filter:blur(6px);
+transition:0.3s;
+}
+
+/* FADE POSTER LAIN SAAT ZOOM */
+.card{
+transition:transform 0.35s cubic-bezier(0.22,1,0.36,1),opacity 0.3s;
+}
+
+body.zoom .card{
+opacity:0.15;
+}
+
+body.zoom .card.active-card{
+opacity:1;
+}
+
+/* NAVBAR (TETAP ORIGINAL) */
+.navbar{
+position:fixed;top:10px;left:50%;transform:translateX(-50%);
+width:92%;background:rgba(0,0,0,0.4);
+backdrop-filter:blur(20px);
+padding:10px 15px;border-radius:20px;
+display:flex;align-items:center;gap:10px;
+color:white;z-index:1000;
+}
+.navbar img{width:35px;height:35px;border-radius:50%;}
+
+/* BG */
+.bg{position:fixed;inset:0;z-index:-1;}
+.wave{
+position:absolute;bottom:0;width:200%;height:120px;
+background:rgba(255,255,255,0.1);
+border-radius:50%;
+animation:wave 8s linear infinite;
+}
+.wave:nth-child(2){bottom:30px;opacity:0.5;animation-duration:12s;}
+@keyframes wave{from{transform:translateX(0);}to{transform:translateX(-50%);}}
+
+/* GRID (TETAP ASLI) */
+.container{
+margin-top:90px;
+padding:12px;
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(120px,1fr));
+gap:12px;
+}
+
+.card{
+border-radius:14px;
+overflow:hidden;
+cursor:pointer;
+box-shadow:0 6px 18px rgba(0,0,0,0.4);
+position:relative;
+}
+
+.card img{width:100%;display:block;}
+
+/* OVERLAY SHADOW (TIDAK UBAH STYLE ASLI, HANYA LEBIH GELAP SAAT ZOOM) */
+.overlay{
+position:fixed;
+inset:0;
+background:rgba(0,0,0,0.6);
+opacity:0;
+pointer-events:none;
+transition:0.3s;
+}
+.overlay.show{
+opacity:1;
+pointer-events:auto;
+}
+
+/* DESC (TETAP ASLI) */
+.desc{
+position:fixed;
+bottom:0;
+left:50%;
+transform:translate(-50%,100%);
+width:90%;
+background:rgba(0,0,0,0.55);
+backdrop-filter:blur(20px);
+padding:15px;
+border-radius:20px;
+color:white;
+text-align:center;
+transition:0.35s ease;
+z-index:1001;
+}
+.desc.show{transform:translate(-50%,-15px);}
+
+/* CLOSE */
+.close{
+position:fixed;
+top:20px;
+right:20px;
+width:42px;
+height:42px;
+border-radius:50%;
+background:rgba(0,0,0,0.7);
+color:white;
+display:none;
+justify-content:center;
+align-items:center;
+font-weight:bold;
+z-index:1002;
+}
+.close.show{display:flex;}
+</style>
+</head>
+
+<body>
+
+<div class="navbar">
+<img src="https://i.ibb.co.com/G40n3QGj/logo.png">
+<b>SEKBID 6</b>
+</div>
+
+<div class="bg" id="bg">
+<div class="wave"></div>
+<div class="wave"></div>
+</div>
+
+<div class="container" id="container"></div>
+
+<div class="overlay" id="overlay"></div>
+<div class="desc" id="desc"></div>
+<div class="close" id="close">✕</div>
+
+<script>
+
+const posters=[
+{t:"Selamat Hari Ibu",d:"Hari Ibu adalah penghormatan untuk ibu.",dt:"2025-12-22",i:"https://i.ibb.co.com/YTNHbJ86/poster1.png"},
+{t:"Natal",d:"Kelahiran Yesus Kristus.",dt:"2025-12-25",i:"https://i.ibb.co.com/Cstw0LD0/poster2.png"},
+{t:"Tahun Baru",d:"Pergantian tahun.",dt:"2026-01-01",i:"https://i.ibb.co.com/Psc1FmrB/poster3.png"},
+{t:"Isra Mi'raj",d:"Perjalanan Nabi.",dt:"2026-01-16",i:"https://i.ibb.co.com/BH8vt8PK/poster4.png"},
+{t:"Ikutilah Satu Kebaikan di Bulan Ramadhan",d:"Mari berbagi kebaikan di bulan suci.",dt:"Tidak diketahui",i:"https://i.ibb.co.com/Nd3hFfbL/poster10.png"},
+{t:"Pers Nasional",d:"Menghargai pers Indonesia.",dt:"2026-02-09",i:"https://i.ibb.co.com/NgxB8tGD/poster6.png"},
+{t:"Imlek",d:"Tahun baru Cina.",dt:"2026-02-17",i:"https://i.ibb.co.com/MDxGH1fh/poster7.png"},
+{t:"Puasa",d:"Ibadah Ramadan.",dt:"2026-02-19",i:"https://i.ibb.co.com/7Jx598Z3/poster8.png"},
+{t:"Terimakasih SMPN 14",d:"Ucapan OSIS SMPN 14.",dt:"2025-08-xx",i:"https://i.ibb.co.com/rK8fkdz3/poster11.png"},
+{t:"Idul Fitri",d:"Hari kemenangan.",dt:"2026-03-21",i:"https://i.ibb.co.com/SwBQsmvH/poster12.png"},
+{t:"Nyepi",d:"Hari penyucian diri.",dt:"2026-03-19",i:"https://i.ibb.co.com/0pSQk0Gm/poster14.png"},
+{t:"Film Nasional",d:"Industri film Indonesia.",dt:"2026-03-30",i:"https://i.ibb.co.com/KcCgVV0q/poster15.png"},
+{t:"Wafat Isa Al-Masih",d:"Peringatan wafat Isa Al-Masih.",dt:"2026-04-03",i:"https://i.ibb.co.com/QvSncWtX/poster16.png"},
+{t:"Hari Paskah",d:"Kebangkitan Isa Al-Masih.",dt:"2026-04-05",i:"https://i.ibb.co.com/rfb51Cb4/poster17.png"},
+{t:"Pentas Seni Teater",d:"Pertunjukan seni sekolah.",dt:"2026-04-20",i:"https://i.ibb.co.com/fGtwJDFQ/poster18.png"}
+];
+
+const container=document.getElementById("container");
+const overlay=document.getElementById("overlay");
+const desc=document.getElementById("desc");
+const closeBtn=document.getElementById("close");
+const bg=document.getElementById("bg");
+
+let active=null;
+
+posters.forEach(p=>{
+const div=document.createElement("div");
+div.className="card";
+div.innerHTML=`<img src="${p.i}">`;
+
+div.onclick=()=>{
+
+if(active) return;
+
+const rect=div.getBoundingClientRect();
+
+const centerX=window.innerWidth/2 - (rect.left + rect.width/2);
+const centerY=window.innerHeight/2 - (rect.top + rect.height/2);
+
+div.classList.add("active-card");
+
+div.style.zIndex="1000";
+div.style.transition="transform 0.4s cubic-bezier(0.22,1,0.36,1)";
+
+requestAnimationFrame(()=>{
+div.style.transform=`translate(${centerX}px, ${centerY}px) scale(1.7)`;
+});
+
+/* EFFECT */
+overlay.classList.add("show");
+closeBtn.classList.add("show");
+desc.innerHTML=`<h3>${p.t}</h3><p>${p.d}</p><small>${p.dt}</small>`;
+setTimeout(()=>desc.classList.add("show"),120);
+
+/* ONLY BACKGROUND BLUR */
+bg.classList.add("bg-blur");
+
+/* FADE + LOCK */
+document.body.classList.add("lock");
+document.body.classList.add("zoom");
+
+active=div;
+};
+
+container.appendChild(div);
+});
+
+function close(){
+if(!active) return;
+
+active.style.transform="translate(0,0) scale(1)";
+active.classList.remove("active-card");
+
+overlay.classList.remove("show");
+desc.classList.remove("show");
+closeBtn.classList.remove("show");
+
+bg.classList.remove("bg-blur");
+document.body.classList.remove("lock");
+document.body.classList.remove("zoom");
+
+setTimeout(()=>{
+active.style.zIndex="";
+active=null;
+},400);
+}
+
+overlay.onclick=close;
+closeBtn.onclick=close;
+</script>
+
+</body>
+</html>
